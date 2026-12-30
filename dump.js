@@ -19,7 +19,7 @@
  *     wrapper-jar'ы, .DS_Store и кэши/зависимости (node_modules, .venv,
  *     __pycache__, .gradle, ...) исключаются всегда, независимо от projectType;
  *   - папки сборки (dist, build, target, bin, out, ...) — по projectType;
- *   - прошлые дампы (.code_dump*.txt, .diff_dump*.txt) не попадают в новые.
+ *   - прошлые дампы (.code_dump*.txt, .diff_dump*.txt, .core_diff_dump*.txt) не попадают в новые.
  * Исключения применяются и поверх git, и при обычном обходе.
  *
  * Если передана одна папка, пути в дампе считаются от неё.
@@ -214,7 +214,7 @@ const excludedFileNames = [
 
 // Default outputs of dump.js and diff-dump.js (including .partN batches),
 // so a previous dump never ends up inside the next one.
-const excludedFileNamePatterns = [/^\.code_dump(\.part\d+)?\.txt$/, /^\.diff_dump(\.part\d+)?\.txt$/];
+const excludedFileNamePatterns = [/^\.code_dump(\.part\d+)?\.txt$/, /^\.(core_)?diff_dump(\.part\d+)?\.txt$/];
 
 const excludedDirectories = [...commonExcludedDirectories, ...excludedDirectoriesByType[projectType]];
 
