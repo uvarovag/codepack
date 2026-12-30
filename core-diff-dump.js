@@ -16,7 +16,8 @@
  * git-репозитория, и папкой внутри него. Пути в дампе
  * записываются относительно core.
  *
- * Сравнивается только то, что перечислено в comparedPaths (исходники) и
+ * Сравнивается только то, что перечислено в comparedPaths (исходники и
+ * package.json самого core) и
  * assetPaths (public/). Всё остальное в core игнорируется.
  *
  * Тесты не сравниваются и в дамп не попадают: папки test, tests, __tests__, __mocks__,
@@ -75,6 +76,7 @@ const comparedPaths = [
     'src/utils',
     'src/widgets',
     'src/index.ts',
+    'package.json',
 ];
 
 // Assets: only the fact of a change is reported, content is never dumped.
