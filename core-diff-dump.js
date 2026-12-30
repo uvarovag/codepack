@@ -12,8 +12,8 @@
  * Сравниваются сами коммиты веток (tip-to-tip), напрямую из git: рабочая
  * копия не трогается, переключать ветки и коммитить изменения не нужно.
  *
- * Путь к репозиторию — константа repositoryDirectory, папка core внутри него —
- * coreDirectory ('' — если core и есть корень репозитория). Пути в дампе
+ * Путь к папке core — константа coreDirectory. Она может быть и корнем
+ * git-репозитория, и папкой внутри него. Пути в дампе
  * записываются относительно core.
  *
  * Сравнивается только то, что перечислено в comparedPaths (исходники) и
@@ -51,8 +51,7 @@ import path from 'path';
 
 // ----- Configuration ----------------------------------------------------------
 
-const repositoryDirectory = './ui-refactoring';
-const coreDirectory = 'core'; // path of core inside the repository, '' = repository root
+const coreDirectory = './ui-refactoring/core'; // the core folder: a git repository or a folder inside one
 
 const branchA = process.argv[2] || 'master'; // before
 const branchB = process.argv[3] || 'develop'; // after
@@ -90,7 +89,7 @@ const excludedFileNames = ['.DS_Store', 'Thumbs.db'];
 // ----- Helpers ----------------------------------------------------------------
 
 function git(args, options = {}) {
-    return execFileSync('git', ['-C', repositoryDirectory, ...args], {
+    return execFileSync('git', ['-C', coreDirectory, ...args], {
         maxBuffer: 1024 * 1024 * 1024,
         stdio: ['ignore', 'pipe', 'pipe'],
         ...options,
@@ -123,12 +122,6 @@ function buildPartFileName(filePath, partNumber) {
 }
 
 const effectiveMaxLines = Number.isFinite(maxDumpLines) && maxDumpLines > 0 ? maxDumpLines : Infinity;
-
-const corePrefix = coreDirectory.replace(/^\/+|\/+$/g, '');
-
-function toRepositoryPath(corePath) {
-    return corePrefix ? `${corePrefix}/${corePath}` : corePath;
-}
 
 function isUnder(relativePath, roots) {
     return roots.some((root) => relativePath === root || relativePath.startsWith(`${root}/`));
@@ -166,14 +159,16 @@ function resolveRef(name) {
             // Try the next candidate
         }
     }
-    console.error(`Branch '${name}' not found in ${repositoryDirectory} (also tried origin/${name}).`);
+    console.error(`Branch '${name}' not found in ${coreDirectory} (also tried origin/${name}).`);
     process.exit(1);
 }
 
 // Returns Map<path relative to core, blob hash> for the compared paths at a commit.
 function collectFiles(commitHash) {
-    const pathspecs = [...comparedPaths, ...assetPaths].map(toRepositoryPath);
-    const output = git(['ls-tree', '-r', '-z', '--full-tree', commitHash, '--', ...pathspecs], { encoding: 'utf-8' });
+    // Run from coreDirectory, ls-tree takes and prints paths relative to it.
+    const output = git(['ls-tree', '-r', '-z', commitHash, '--', ...comparedPaths, ...assetPaths], {
+        encoding: 'utf-8',
+    });
     const files = new Map();
 
     for (const record of output.split('\0')) {
@@ -182,14 +177,13 @@ function collectFiles(commitHash) {
         }
         const tabIndex = record.indexOf('\t');
         const [, type, hash] = record.slice(0, tabIndex).split(' ');
-        const repositoryPath = record.slice(tabIndex + 1);
+        const relativePath = record.slice(tabIndex + 1);
 
         // Submodule entries ('commit') cannot be read as files
         if (type !== 'blob') {
             continue;
         }
 
-        const relativePath = corePrefix ? repositoryPath.slice(corePrefix.length + 1) : repositoryPath;
         if (!isExcluded(relativePath)) {
             files.set(relativePath, hash);
         }
@@ -204,15 +198,15 @@ function readBlob(hash) {
 
 // ----- Comparing --------------------------------------------------------------
 
-if (!fs.existsSync(repositoryDirectory)) {
-    console.error(`Directory '${repositoryDirectory}' not found.`);
+if (!fs.existsSync(coreDirectory)) {
+    console.error(`Directory '${coreDirectory}' not found.`);
     process.exit(1);
 }
 
 try {
     git(['rev-parse', '--git-dir']);
 } catch (error) {
-    console.error(`'${repositoryDirectory}' is not a git repository.`);
+    console.error(`'${coreDirectory}' is not inside a git repository.`);
     process.exit(1);
 }
 
@@ -225,7 +219,7 @@ const filesB = collectFiles(refB.hash);
 if (filesA.size === 0 && filesB.size === 0) {
     console.error(
         `None of the compared paths exist in '${refA.name}' or '${refB.name}' ` +
-            `under '${corePrefix || '.'}' — check coreDirectory.`,
+            `in '${coreDirectory}' — check coreDirectory.`,
     );
     process.exit(1);
 }
