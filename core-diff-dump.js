@@ -25,6 +25,9 @@
  * Тесты не сравниваются и в дамп не попадают: папки test, tests, __tests__, __mocks__,
  * __snapshots__ и файлы *.test.* / *.spec.* / *.snap.
  *
+ * README-файлы (README, README.md, readme.mdx, README.txt, ...) тоже не сравниваются и
+ * в дамп не попадают.
+ *
  * В начало дампа пишется сводка изменений:
  *   ##### ADDED:    — файл есть только в ветке B
  *   ##### MODIFIED: — файл есть в обеих, содержимое отличается
@@ -90,6 +93,9 @@ const testFilePatterns = [/\.(test|spec)\.[^/.]+$/, /\.snap$/];
 
 const excludedFileNames = ['.DS_Store', 'Thumbs.db'];
 
+// README files are neither compared nor dumped.
+const readmePattern = /^readme(\.(md|mdx|markdown|txt|rst))?$/i;
+
 // ----- Helpers ----------------------------------------------------------------
 
 function git(args, options = {}) {
@@ -138,7 +144,7 @@ function isAsset(relativePath) {
 function isExcluded(relativePath) {
     const segments = relativePath.split('/');
     const fileName = segments[segments.length - 1];
-    if (excludedFileNames.includes(fileName)) {
+    if (excludedFileNames.includes(fileName) || readmePattern.test(fileName)) {
         return true;
     }
     // Assets are not source code: test-like names there are still assets.
