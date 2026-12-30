@@ -3,11 +3,13 @@
  *
  * Использование:
  *   node core-diff-dump.js [ветка A] [ветка B]
- *   node core-diff-dump.js master feature/new-table
+ *   node core-diff-dump.js release/9.5.1 develop
  *
- * Ветка A — «было», ветка B — «стало». Если аргументы не переданы, берутся
- * константы branchA и branchB ниже. Вместо ветки подойдёт любой git-ref
- * (тег, хеш коммита). Если локальной ветки нет, пробуется origin/<ветка>.
+ * Ветка A — «было» (база, например релизная ветка), ветка B — «стало»
+ * (самая свежая, из неё берётся содержимое файлов). Если аргументы не
+ * переданы, берутся константы branchA и branchB ниже. Вместо ветки подойдёт
+ * любой git-ref (тег, хеш коммита). Если локальной ветки нет, пробуется
+ * origin/<ветка>.
  *
  * Сравниваются сами коммиты веток (tip-to-tip), напрямую из git: рабочая
  * копия не трогается, переключать ветки и коммитить изменения не нужно.
@@ -54,8 +56,8 @@ import path from 'path';
 
 const coreDirectory = './ui-refactoring/core'; // the core folder: a git repository or a folder inside one
 
-const branchA = process.argv[2] || 'master'; // before
-const branchB = process.argv[3] || 'develop'; // after
+const branchA = process.argv[2] || 'release/9.5.1'; // before: the base
+const branchB = process.argv[3] || 'develop'; // after: the latest, file content is taken from it
 
 const outputFile = '.core_diff_dump.txt';
 const maxDumpLines = 10000; // 0 = no limit
